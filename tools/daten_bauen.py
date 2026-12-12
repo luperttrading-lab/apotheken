@@ -6,6 +6,11 @@ scheiterten (504). Die App lädt stattdessen vorberechnete Kacheln von GitHub Pa
 
 Aufruf:  python3 tools/daten_bauen.py                 # holt die Daten selbst von Overpass
          python3 tools/daten_bauen.py rohdaten.json   # nimmt eine fertige Overpass-Antwort
+         python3 tools/daten_bauen.py --ergaenzen     # trägt nur daten/ergaenzung.json in die vorhandenen Kacheln ein
+
+Lücken: 18 % der Apotheken haben in OpenStreetMap keine Öffnungszeiten (z. B. Rothweg-Apotheke Lollar, 12.12.2026).
+daten/ergaenzung.json füllt sie von Hand (Quelle: Website der Apotheke). OpenStreetMap hat Vorrang, sobald dort
+Zeiten stehen; das Skript meldet dann, welcher Eintrag überflüssig geworden ist.
 
 Kacheln: 0,5 Grad Breite x 0,5 Grad Länge, Name "<floor(lat*2)>_<floor(lon*2)>.json".
 Zeile je Apotheke: [lat, lon, name, straße, plz, ort, telefon, website, opening_hours, osm-id]
@@ -36,11 +41,55 @@ def hole():
     sys.exit('Kein Overpass-Server lieferte Daten:\n' + '\n'.join(fehler))
 
 
+def ergaenzung():
+    """OSM-Kennung -> {oh, website}; leer, wenn die Datei fehlt."""
+    pfad = os.path.join(ZIEL, 'ergaenzung.json')
+    if not os.path.exists(pfad):
+        return {}
+    return json.load(open(pfad, encoding='utf-8')).get('apotheken', {})
+
+
+def ergaenze(zeile, erg, gesehen):
+    """Füllt leere Felder (Website, Öffnungszeiten) aus der Ergänzung. True, wenn etwas geändert wurde."""
+    e = erg.get(zeile[9])
+    if not e:
+        return False
+    gesehen.add(zeile[9])
+    geaendert = False
+    if e.get('oh'):
+        if not zeile[8]:
+            zeile[8] = e['oh']; geaendert = True
+        elif zeile[8] != e['oh']:
+            print(f"Ergänzung überflüssig: {zeile[9]} {zeile[2]} hat in OpenStreetMap jetzt „{zeile[8]}“ "
+                  f"(Ergänzung: „{e['oh']}“).")
+    if e.get('website') and not zeile[7]:
+        zeile[7] = e['website']; geaendert = True
+    return geaendert
+
+
+def nur_ergaenzen():
+    """Vorhandene Kacheln nachbessern, ohne OpenStreetMap neu abzufragen."""
+    erg, gesehen, n = ergaenzung(), set(), 0
+    for pfad in sorted(glob.glob(os.path.join(ZIEL, '*_*.json'))):
+        zeilen = json.load(open(pfad, encoding='utf-8'))
+        treffer = sum([ergaenze(z, erg, gesehen) for z in zeilen])
+        if treffer:
+            n += treffer
+            with open(pfad, 'w', encoding='utf-8') as f:
+                json.dump(zeilen, f, ensure_ascii=False, separators=(',', ':'))
+    for k in sorted(set(erg) - gesehen):
+        print(f"Ergänzung ohne Apotheke: {k} ({erg[k].get('name', '')}) steht in keiner Kachel.")
+    print(f'{n} Apotheken ergänzt, {len(erg)} Einträge in ergaenzung.json.')
+
+
 def kachel(lat, lon):
     return f'{math.floor(lat * 2)}_{math.floor(lon * 2)}'
 
 
 def main():
+    if sys.argv[1:] == ['--ergaenzen']:
+        return nur_ergaenzen()
+    erg, gesehen = ergaenzung(), set()
     roh = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else hole()
     els = roh.get('elements', [])
     if len(els) < MINDEST:
@@ -60,7 +109,10 @@ def main():
                  t.get('website') or t.get('contact:website') or t.get('url') or '',
                  (t.get('opening_hours') or '').strip(),
                  e['type'][0] + str(e['id'])]
+        ergaenze(zeile, erg, gesehen)
         kacheln.setdefault(kachel(lat, lon), []).append(zeile)
+    for k in sorted(set(erg) - gesehen):
+        print(f"Ergänzung ohne Apotheke: {k} ({erg[k].get('name', '')}) fehlt in OpenStreetMap.")
 
     os.makedirs(ZIEL, exist_ok=True)
     for alt in glob.glob(os.path.join(ZIEL, '*_*.json')):

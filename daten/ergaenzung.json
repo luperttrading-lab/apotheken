@@ -1,0 +1,19 @@
+{
+  "hinweis": "Öffnungszeiten, die in OpenStreetMap fehlen. Schlüssel = OSM-Kennung (letzte Spalte der Kacheln). Gilt nur, solange OpenStreetMap selbst keine Zeiten nennt. Format wie OpenStreetMap opening_hours. Eingebaut von tools/daten_bauen.py.",
+  "apotheken": {
+    "n10607009143": {
+      "name": "Rothweg-Apotheke, Lollar",
+      "oh": "Mo-Fr 09:00-19:00; Sa 09:00-16:00",
+      "website": "https://www.rothweg-apotheke.de/",
+      "quelle": "https://www.rothweg-apotheke.de/",
+      "geprueft": "2026-12-12"
+    },
+    "n973128997": {
+      "name": "Apotheke am Ludwigsplatz, Gießen",
+      "oh": "Mo-Fr 08:30-18:00; Sa 09:00-13:00",
+      "website": "https://www.apotheke-ludwigsplatz.de/",
+      "quelle": "https://www.apotheke-ludwigsplatz.de/",
+      "geprueft": "2026-12-12"
+    }
+  }
+}

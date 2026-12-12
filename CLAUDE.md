@@ -32,6 +32,11 @@ Eine Datei `index.html` (HTML, CSS, JS), dazu `sw.js`, `manifest.webmanifest`, I
 - Sortierung „Nächste Öffnung“ (ab v1.15) stellt den Filter auf „Alle“, damit auch Apotheken erscheinen, die erst
   am Montag oder nach Feiertagen öffnen (Wunsch 08.11.); Test 24.12. 19:00 → „Öffnet Mo 07:00“ (28.12.).
   Ab v1.16 auch beim Start: Die Sortierung wird gemerkt, der Startfilter „Jetzt offen“ machte die Liste sonst leer.
+- Fehlende Öffnungszeiten (ab 12.12.2026): `daten/ergaenzung.json` (OSM-Kennung → `oh`, `website`, `quelle`,
+  `geprueft`) füllt Lücken von Hand, Quelle ist die Website der Apotheke, nicht Google. `daten_bauen.py` baut sie
+  bei jedem Lauf ein; `--ergaenzen` bessert nur die vorhandenen Kacheln nach (ohne Overpass). OpenStreetMap hat
+  Vorrang, sobald dort Zeiten stehen (Meldung „Ergänzung überflüssig“). Anlass: Rothweg-Apotheke Lollar, in Google
+  mit Zeiten, in OpenStreetMap ohne. Der Live-Rückfall auf Overpass kennt die Ergänzung nicht.
 - Adresssuche/Rückwärtssuche: Nominatim (max. 1 Anfrage/s, nur auf Absenden).
   Nur ein Ortsname („München“) liefert bei Nominatim keine PLZ (addresstype city) → ab v1.9 PLZ per
   Rückwärtssuche am Ortsmittelpunkt (München → 80331, Hamburg → 20095); ohne PLZ zeigte aponet nur die leere Suche.
